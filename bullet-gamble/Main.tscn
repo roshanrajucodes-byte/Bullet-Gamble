@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://byi2yhiblasw7"]
 
 [ext_resource type="Script" uid="uid://n1gd1a5s1yeu" path="res://player.gd" id="1_glv2v"]
+[ext_resource type="Texture2D" uid="uid://30pvh1ro15eo" path="res://Asssets/Revo.png" id="2_uu6xs"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_glv2v"]
 sky_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
@@ -18,6 +19,7 @@ sky = SubResource("Sky_uu6xs")
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_i34iy"]
 
 [node name="Node3D" type="Node3D" unique_id=461760935]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4714781, 0)
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1419159990]
 environment = SubResource("Environment_r0du0")
@@ -44,3 +46,12 @@ shape = SubResource("CapsuleShape3D_i34iy")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.7119911)
 
 [node name="Eyes" type="Camera3D" parent="Player/neck" unique_id=677602523]
+
+[node name="Gun" type="Sprite3D" parent="Player/neck" unique_id=2054824516]
+transform = Transform3D(0.22154848, 0, 0.9751495, 0, 1, 0, -0.9751495, 0, 0.22154848, 0.745, -0.221, -0.685)
+texture_filter = 0
+texture = ExtResource("2_uu6xs")
+
+[node name="RayCast3D" type="RayCast3D" parent="Player/neck" unique_id=395672903]
+transform = Transform3D(1, 0, 0, 0, -0.005128309, -0.9999868, 0, 0.9999868, -0.005128309, 0, 0, 0)
+target_position = Vector3(0, -3.82, 0)

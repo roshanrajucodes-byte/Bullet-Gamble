@@ -6,17 +6,22 @@ const JUMP_VELOCITY = 4.5
 const MOUSE_SENS = 0.01
 @onready var neck: Node3D = $neck
 
+func shoot() -> void:
+	if $neck/RayCast3D.is_colliding():
+		$neck/RayCast3D.get_collider().queue_free()
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
 		var mouse_motion:Vector2 = event.relative
 		rotate_y(-(mouse_motion.x * MOUSE_SENS))
-		rotate_x(-(mouse_motion.y * MOUSE_SENS))
+		neck.rotate_x(-(mouse_motion.y * MOUSE_SENS))
 		neck.rotation.x = deg_to_rad(clamp(rad_to_deg(neck.rotation.x), -90, 50))
 
 
 func _physics_process(delta: float) -> void:
 	# Add the gravity.
+	if Input.is_action_just_pressed("shoot"):
+		shoot()
 	if not is_on_floor():
 		velocity += get_gravity() * delta
 
