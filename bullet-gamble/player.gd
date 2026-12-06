@@ -6,9 +6,12 @@ const JUMP_VELOCITY = 4.5
 const MOUSE_SENS = 0.01
 @onready var neck: Node3D = $neck
 @onready var gun: Node3D = $neck/Gun
+@onready var cam: Camera3D = get_node_or_null("neck/Eyes")
+@onready var body_mesh: MeshInstance3D = get_node_or_null("MeshInstance3D")
 @onready var muzzle: Node3D = get_node_or_null("neck/Gun/Muzzle")
 @onready var spin_point: Node3D = get_node_or_null("neck/Gun/SpinPoint")
 @onready var bullet_row: HBoxContainer = $CanvasLayer/AmmoBox/Bullets
+@onready var stamina_bar: Range = get_node_or_null("CanvasLayer/Stamina")
 
 @export var bullet_texture: Texture2D
 @export var laser_width := 0.08
@@ -35,6 +38,15 @@ const MOUSE_SENS = 0.01
 @export var launch_force := 9.0
 @export var launch_range := 4.0
 
+@export var dash_speed := 24.0
+@export var dash_time := 0.14
+@export var max_stamina := 3.0
+@export var stamina_regen := 1.2
+@export var dash_jump_speed := 16.0
+@export var dash_jump_up := 6.0
+@export var air_control := 3.0
+@export var dash_fov_kick := 14.0
+
 var recoil := 0.0
 var spin_angle := 0.0
 var gun_rest_pos: Vector3
@@ -44,6 +56,12 @@ var spin_pivot: Vector3
 var ammo := 6
 var reloading := false
 var ammo_icons: Array[TextureRect] = []
+
+var dashing := false
+var dash_id := 0
+var dash_dir := Vector3.ZERO
+var stamina := 3.0
+var base_fov := 75.0
 
 func shoot() -> void:
 	if reloading:
@@ -112,6 +130,36 @@ func shoot() -> void:
 	tween.tween_property(laser, "scale", Vector3(0.1, 0.1, 1.0), laser_time)
 	tween.tween_property(mat, "albedo_color:a", 0.0, laser_time)
 	tween.chain().tween_callback(laser.queue_free)
+
+func dash() -> void:
+	if dashing or stamina < 1.0:
+		return
+	stamina -= 1.0
+	var input_dir := Input.get_vector("Left", "Right", "Up", "Down")
+	dash_dir = (transform.basis * Vector3(input_dir.x, 0, input_dir.y)).normalized()
+	if dash_dir == Vector3.ZERO:
+		dash_dir = -transform.basis.z
+	dashing = true
+	dash_id += 1
+	var my_id := dash_id
+
+	if cam:
+		var fov_tween := create_tween()
+		fov_tween.tween_property(cam, "fov", base_fov + dash_fov_kick, dash_time * 0.5)
+		fov_tween.tween_property(cam, "fov", base_fov, 0.3)
+
+	await get_tree().create_timer(dash_time).timeout
+	if my_id == dash_id and dashing:
+		dashing = false
+		velocity.x = dash_dir.x * SPEED * 1.5
+		velocity.z = dash_dir.z * SPEED * 1.5
+		velocity.y = 0.0
+
+func dash_jump() -> void:
+	dashing = false
+	dash_id += 1
+	velocity = dash_dir * dash_jump_speed
+	velocity.y = dash_jump_up
 
 func reload() -> void:
 	if reloading or ammo == max_ammo:
@@ -201,11 +249,25 @@ func _ready() -> void:
 		spin_pivot = gun.transform * spin_point.position
 	else:
 		spin_pivot = gun_rest_pos
+	if cam:
+		base_fov = cam.fov
+		cam.set_cull_mask_value(2, false)
+	if body_mesh:
+		body_mesh.layers = 0
+		body_mesh.set_layer_mask_value(2, true)
+	stamina = max_stamina
+	if stamina_bar:
+		stamina_bar.max_value = max_stamina
+		stamina_bar.step = 0.01
 	ammo = max_ammo
 	build_ammo_icons()
 	update_ammo()
 
 func _process(delta: float) -> void:
+	stamina = min(stamina + stamina_regen * delta, max_stamina)
+	if stamina_bar:
+		stamina_bar.value = stamina
+
 	recoil = lerp(recoil, 0.0, recoil_return * delta)
 	var pos := gun_rest_pos + Vector3(0, recoil * recoil_kick_up, recoil * recoil_kick_back)
 	var rot_basis := Basis.from_euler(gun_rest_rot + Vector3(recoil * recoil_tilt, 0, 0)).scaled(gun_rest_scale)
@@ -224,6 +286,17 @@ func _physics_process(delta: float) -> void:
 		shoot()
 	if Input.is_action_just_pressed("reload"):
 		reload()
+	if Input.is_action_just_pressed("dash"):
+		dash()
+
+	if dashing:
+		if Input.is_action_just_pressed("Boung"):
+			dash_jump()
+		else:
+			velocity = dash_dir * dash_speed
+			move_and_slide()
+			return
+
 	if not is_on_floor():
 		velocity += get_gravity() * delta
 
@@ -235,11 +308,21 @@ func _physics_process(delta: float) -> void:
 	# As good practice, you should replace UI actions with custom gameplay actions.
 	var input_dir := Input.get_vector("Left", "Right", "Up", "Down")
 	var direction := (transform.basis * Vector3(input_dir.x, 0, input_dir.y)).normalized()
-	if direction:
-		velocity.x = direction.x * SPEED
-		velocity.z = direction.z * SPEED
+	if is_on_floor():
+		if direction:
+			velocity.x = direction.x * SPEED
+			velocity.z = direction.z * SPEED
+		else:
+			velocity.x = move_toward(velocity.x, 0, SPEED)
+			velocity.z = move_toward(velocity.z, 0, SPEED)
 	else:
-		velocity.x = move_toward(velocity.x, 0, SPEED)
-		velocity.z = move_toward(velocity.z, 0, SPEED)
+		var flat := Vector2(velocity.x, velocity.z)
+		if direction:
+			var target := Vector2(direction.x, direction.z) * maxf(SPEED, flat.length())
+			flat = flat.lerp(target, air_control * delta)
+		else:
+			flat = flat.move_toward(Vector2.ZERO, 2.0 * delta)
+		velocity.x = flat.x
+		velocity.z = flat.y
 
 	move_and_slide()

@@ -1,0 +1,103 @@
+[gd_scene format=3 uid="uid://byi2yhiblasw7"]
+
+[ext_resource type="Script" uid="uid://n1gd1a5s1yeu" path="res://player.gd" id="1_glv2v"]
+[ext_resource type="Texture2D" uid="uid://ck3rx7pmyli2f" path="res://Asssets/Tracer2.png" id="2_r0du0"]
+[ext_resource type="Texture2D" uid="uid://30pvh1ro15eo" path="res://Asssets/Revo.png" id="2_uu6xs"]
+[ext_resource type="Texture2D" uid="uid://dwd8wtu1s7rjk" path="res://Asssets/Muzzle flash.png" id="3_cm0pq"]
+[ext_resource type="Texture2D" uid="uid://b5it805pufsv7" path="res://Asssets/Bulle.png" id="4_lgr22"]
+[ext_resource type="Texture2D" uid="uid://cj3lyeawhe128" path="res://Asssets/ammo box.png" id="5_fos0i"]
+[ext_resource type="Texture2D" uid="uid://c6mfd880rl7li" path="res://Asssets/Bullet Cartridge.png" id="5_trn2v"]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_glv2v"]
+sky_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
+ground_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
+
+[sub_resource type="Sky" id="Sky_uu6xs"]
+sky_material = SubResource("ProceduralSkyMaterial_glv2v")
+
+[sub_resource type="Environment" id="Environment_r0du0"]
+background_mode = 2
+sky = SubResource("Sky_uu6xs")
+
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_i34iy"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_i34iy"]
+
+[node name="Node3D" type="Node3D" unique_id=461760935]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4714781, 0)
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1419159990]
+environment = SubResource("Environment_r0du0")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=1661630055]
+transform = Transform3D(-0.8660254, -0.43301278, 0.25, 0, 0.49999997, 0.86602545, -0.50000006, 0.75, -0.43301266, 0, 0, 0)
+shadow_enabled = true
+
+[node name="CSGBox3D" type="CSGBox3D" parent="." unique_id=912575228]
+transform = Transform3D(11.74, 0, 0, 0, 11.74, 0, 0, 0, 11.74, 0.01815319, -0.7552991, -1.1817541)
+use_collision = true
+size = Vector3(27.122879, 0.072021484, 2.5604782)
+
+[node name="Player" type="CharacterBody3D" parent="." unique_id=186692893]
+script = ExtResource("1_glv2v")
+bullet_texture = ExtResource("2_r0du0")
+laser_width = 0.5
+laser_time = 0.095
+flash_texture = ExtResource("3_cm0pq")
+flash_time = 0.1
+recoil_tilt = 0.395
+bullet = ExtResource("4_lgr22")
+bullet_empty = ExtResource("5_trn2v")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Player" unique_id=1964474374]
+mesh = SubResource("CapsuleMesh_i34iy")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Player" unique_id=1868494325]
+shape = SubResource("CapsuleShape3D_i34iy")
+
+[node name="neck" type="Node3D" parent="Player" unique_id=1506066270]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.7119911)
+
+[node name="Eyes" type="Camera3D" parent="Player/neck" unique_id=677602523]
+
+[node name="Gun" type="Sprite3D" parent="Player/neck" unique_id=2054824516]
+transform = Transform3D(0.22154848, 0, 0.9751495, 0, 1, 0, -0.9751495, 0, 0.22154848, 0.745, -0.221, -0.685)
+texture_filter = 0
+texture = ExtResource("2_uu6xs")
+
+[node name="Muzzle" type="Marker3D" parent="Player/neck/Gun" unique_id=1492741599]
+transform = Transform3D(0.9999999, 0, 0, 0, 1, 0, 0, 0, 0.9999999, 0.2921555, 0, -0.0010055304)
+
+[node name="SpinPoint" type="Marker3D" parent="Player/neck/Gun" unique_id=1565268807]
+transform = Transform3D(0.9999997, 0, 4.4703484e-08, 0, 1, 0, -4.4703484e-08, 0, 0.9999997, -0.10211325, -0.093785405, -0.018189639)
+
+[node name="RayCast3D" type="RayCast3D" parent="Player/neck" unique_id=395672903]
+transform = Transform3D(1, 0, 0, 0, -0.005128309, -0.9999868, 0, 0.9999868, -0.005128309, 0.79256517, -0.22265041, -0.96757233)
+target_position = Vector3(0, -3.82, 0)
+
+[node name="CanvasLayer" type="CanvasLayer" parent="Player" unique_id=1251867903]
+
+[node name="AmmoBox" type="TextureRect" parent="Player/CanvasLayer" unique_id=1496435613]
+texture_filter = 1
+custom_minimum_size = Vector2(240, 72)
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -64.0
+offset_top = -64.0
+grow_horizontal = 0
+grow_vertical = 0
+texture = ExtResource("5_fos0i")
+expand_mode = 1
+
+[node name="Bullets" type="HBoxContainer" parent="Player/CanvasLayer/AmmoBox" unique_id=551288939]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 6
+alignment = 1

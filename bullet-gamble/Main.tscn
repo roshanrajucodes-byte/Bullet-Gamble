@@ -34,9 +34,9 @@ transform = Transform3D(-0.8660254, -0.43301278, 0.25, 0, 0.49999997, 0.86602545
 shadow_enabled = true
 
 [node name="CSGBox3D" type="CSGBox3D" parent="." unique_id=912575228]
-transform = Transform3D(11.74, 0, 0, 0, 11.74, 0, 0, 0, 11.74, 0.01815319, -0.7552991, -0.6998277)
+transform = Transform3D(11.74, 0, 0, 0, 11.74, 0, 0, 0, 11.74, 0.01815319, -0.7552991, -1.1817541)
 use_collision = true
-size = Vector3(27.122879, 0.072021484, 6.662323)
+size = Vector3(27.122879, 0.072021484, 2.5604782)
 
 [node name="Player" type="CharacterBody3D" parent="." unique_id=186692893]
 script = ExtResource("1_glv2v")
