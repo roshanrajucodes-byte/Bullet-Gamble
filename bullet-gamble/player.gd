@@ -5,17 +5,29 @@ const SPEED = 5.0
 const JUMP_VELOCITY = 4.5
 const MOUSE_SENS = 0.01
 @onready var neck: Node3D = $neck
+@onready var gun: Node3D = $neck/Gun
 
 @export var bullet_texture: Texture2D
 @export var laser_width := 0.08
 @export var laser_time := 0.12
 
+@export var recoil_kick_up := 0.05
+@export var recoil_kick_back := 0.08
+@export var recoil_tilt := 0.35
+@export var recoil_return := 12.0
+
+var recoil := 0.0
+var gun_rest_pos: Vector3
+var gun_rest_rot: Vector3
+
 func shoot() -> void:
 	var ray := $neck/RayCast3D
-	var start: Vector3 = $neck/Gun.global_position
+	var start: Vector3 = gun.global_position
 	var end: Vector3 = ray.to_global(ray.target_position)
 	if ray.is_colliding():
 		end = ray.get_collision_point()
+
+	recoil = 1.0
 
 	var length := start.distance_to(end)
 	if length < 0.1:
@@ -68,7 +80,14 @@ func _input(event: InputEvent) -> void:
 		neck.rotation.x = deg_to_rad(clamp(rad_to_deg(neck.rotation.x), -90, 50))
 
 func _ready() -> void:
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED	
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	gun_rest_pos = gun.position
+	gun_rest_rot = gun.rotation
+
+func _process(delta: float) -> void:
+	recoil = lerp(recoil, 0.0, recoil_return * delta)
+	gun.position = gun_rest_pos + Vector3(0, recoil * recoil_kick_up, recoil * recoil_kick_back)
+	gun.rotation = gun_rest_rot + Vector3(recoil * recoil_tilt, 0, 0)
 
 func _physics_process(delta: float) -> void:
 	# Add the gravity.
