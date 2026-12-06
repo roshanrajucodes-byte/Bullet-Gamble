@@ -32,6 +32,9 @@ const MOUSE_SENS = 0.01
 @export var spin_turns := 2
 @export var spin_axis := Vector3(0, 0, 1)
 
+@export var launch_force := 9.0
+@export var launch_range := 4.0
+
 var recoil := 0.0
 var spin_angle := 0.0
 var gun_rest_pos: Vector3
@@ -56,6 +59,11 @@ func shoot() -> void:
 	var end: Vector3 = ray.to_global(ray.target_position)
 	if ray.is_colliding():
 		end = ray.get_collision_point()
+		var normal: Vector3 = ray.get_collision_normal()
+		var dist := global_position.distance_to(end)
+		if normal.y > 0.6 and dist < launch_range:
+			var power := 1.0 - (dist / launch_range) * 0.5
+			velocity.y = max(velocity.y, 0.0) + launch_force * power
 
 	recoil = 1.0
 	muzzle_flash(start)
