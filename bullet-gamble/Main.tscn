@@ -68,6 +68,9 @@ texture = ExtResource("2_uu6xs")
 [node name="Muzzle" type="Marker3D" parent="Player/neck/Gun" unique_id=1492741599]
 transform = Transform3D(0.9999999, 0, 0, 0, 1, 0, 0, 0, 0.9999999, 0.2921555, 0, -0.0010055304)
 
+[node name="SpinPoint" type="Marker3D" parent="Player/neck/Gun" unique_id=1565268807]
+transform = Transform3D(0.9999997, 0, 4.4703484e-08, 0, 1, 0, -4.4703484e-08, 0, 0.9999997, -0.10211325, -0.093785405, -0.018189639)
+
 [node name="RayCast3D" type="RayCast3D" parent="Player/neck" unique_id=395672903]
 transform = Transform3D(1, 0, 0, 0, -0.005128309, -0.9999868, 0, 0.9999868, -0.005128309, 0.79256517, -0.22265041, -0.96757233)
 target_position = Vector3(0, -3.82, 0)

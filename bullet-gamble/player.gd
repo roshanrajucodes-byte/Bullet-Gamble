@@ -7,6 +7,7 @@ const MOUSE_SENS = 0.01
 @onready var neck: Node3D = $neck
 @onready var gun: Node3D = $neck/Gun
 @onready var muzzle: Node3D = get_node_or_null("neck/Gun/Muzzle")
+@onready var spin_point: Node3D = get_node_or_null("neck/Gun/SpinPoint")
 @onready var bullet_row: HBoxContainer = $CanvasLayer/AmmoBox/Bullets
 
 @export var bullet_texture: Texture2D
@@ -28,9 +29,15 @@ const MOUSE_SENS = 0.01
 @export var bullet_empty: Texture2D
 @export var bullet_icon_size := Vector2(24, 48)
 
+@export var spin_turns := 2
+@export var spin_axis := Vector3(0, 0, 1)
+
 var recoil := 0.0
+var spin_angle := 0.0
 var gun_rest_pos: Vector3
 var gun_rest_rot: Vector3
+var gun_rest_scale: Vector3
+var spin_pivot: Vector3
 var ammo := 6
 var reloading := false
 var ammo_icons: Array[TextureRect] = []
@@ -102,11 +109,20 @@ func reload() -> void:
 	if reloading or ammo == max_ammo:
 		return
 	reloading = true
+
+	spin_angle = 0.0
+	var spin := create_tween()
+	spin.tween_property(self, "spin_angle", TAU * spin_turns, reload_time).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
 	var step := reload_time / float(max_ammo - ammo)
 	while ammo < max_ammo:
 		await get_tree().create_timer(step).timeout
 		ammo += 1
 		update_ammo()
+
+	if spin.is_running():
+		await spin.finished
+	spin_angle = 0.0
 	reloading = false
 
 func build_ammo_icons() -> void:
@@ -172,14 +188,27 @@ func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	gun_rest_pos = gun.position
 	gun_rest_rot = gun.rotation
+	gun_rest_scale = gun.scale
+	if spin_point:
+		spin_pivot = gun.transform * spin_point.position
+	else:
+		spin_pivot = gun_rest_pos
 	ammo = max_ammo
 	build_ammo_icons()
 	update_ammo()
 
 func _process(delta: float) -> void:
 	recoil = lerp(recoil, 0.0, recoil_return * delta)
-	gun.position = gun_rest_pos + Vector3(0, recoil * recoil_kick_up, recoil * recoil_kick_back)
-	gun.rotation = gun_rest_rot + Vector3(recoil * recoil_tilt, 0, 0)
+	var pos := gun_rest_pos + Vector3(0, recoil * recoil_kick_up, recoil * recoil_kick_back)
+	var rot_basis := Basis.from_euler(gun_rest_rot + Vector3(recoil * recoil_tilt, 0, 0)).scaled(gun_rest_scale)
+
+	if spin_angle != 0.0:
+		var axis := (Basis.from_euler(gun_rest_rot) * spin_axis).normalized()
+		var spin_basis := Basis(axis, spin_angle)
+		pos = spin_pivot + spin_basis * (pos - spin_pivot)
+		rot_basis = spin_basis * rot_basis
+
+	gun.transform = Transform3D(rot_basis, pos)
 
 func _physics_process(delta: float) -> void:
 	# Add the gravity.
