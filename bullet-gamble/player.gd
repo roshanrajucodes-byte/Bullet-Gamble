@@ -17,6 +17,8 @@ func _input(event: InputEvent) -> void:
 		neck.rotate_x(-(mouse_motion.y * MOUSE_SENS))
 		neck.rotation.x = deg_to_rad(clamp(rad_to_deg(neck.rotation.x), -90, 50))
 
+func _ready() -> void:
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED	
 
 func _physics_process(delta: float) -> void:
 	# Add the gravity.
