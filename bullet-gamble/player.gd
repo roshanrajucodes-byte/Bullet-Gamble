@@ -6,9 +6,59 @@ const JUMP_VELOCITY = 4.5
 const MOUSE_SENS = 0.01
 @onready var neck: Node3D = $neck
 
+@export var bullet_texture: Texture2D
+@export var laser_width := 0.08
+@export var laser_time := 0.12
+
 func shoot() -> void:
-	if $neck/RayCast3D.is_colliding():
-		$neck/RayCast3D.get_collider().queue_free()
+	var ray := $neck/RayCast3D
+	var start: Vector3 = $neck/Gun.global_position
+	var end: Vector3 = ray.to_global(ray.target_position)
+	if ray.is_colliding():
+		end = ray.get_collision_point()
+
+	var length := start.distance_to(end)
+	if length < 0.1:
+		return
+
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	mat.albedo_texture = bullet_texture
+	mat.emission_enabled = true
+	mat.emission_texture = bullet_texture
+	mat.emission = Color.WHITE
+	mat.emission_energy_multiplier = 3.0
+
+	var quad := QuadMesh.new()
+	quad.size = Vector2(length, laser_width)
+
+	var laser := Node3D.new()
+	get_tree().current_scene.add_child(laser)
+	laser.global_position = start
+	laser.look_at(end, Vector3.UP)
+
+	var a := MeshInstance3D.new()
+	a.mesh = quad
+	a.material_override = mat
+	a.basis = Basis(Vector3(0, 0, -1), Vector3(1, 0, 0), Vector3(0, -1, 0))
+	a.position = Vector3(0, 0, -length / 2.0)
+	laser.add_child(a)
+
+	var b := MeshInstance3D.new()
+	b.mesh = quad
+	b.material_override = mat
+	b.basis = Basis(Vector3(0, 0, -1), Vector3(0, 1, 0), Vector3(1, 0, 0))
+	b.position = Vector3(0, 0, -length / 2.0)
+	laser.add_child(b)
+
+	var tween := laser.create_tween().set_parallel(true)
+	tween.tween_property(laser, "scale", Vector3(0.1, 0.1, 1.0), laser_time)
+	tween.tween_property(mat, "albedo_color:a", 0.0, laser_time)
+	tween.chain().tween_callback(laser.queue_free)
+
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
