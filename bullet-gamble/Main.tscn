@@ -4,6 +4,9 @@
 [ext_resource type="Texture2D" uid="uid://ck3rx7pmyli2f" path="res://Asssets/Tracer2.png" id="2_r0du0"]
 [ext_resource type="Texture2D" uid="uid://30pvh1ro15eo" path="res://Asssets/Revo.png" id="2_uu6xs"]
 [ext_resource type="Texture2D" uid="uid://dwd8wtu1s7rjk" path="res://Asssets/Muzzle flash.png" id="3_cm0pq"]
+[ext_resource type="Texture2D" uid="uid://b5it805pufsv7" path="res://Asssets/Bulle.png" id="4_lgr22"]
+[ext_resource type="Texture2D" uid="uid://cj3lyeawhe128" path="res://Asssets/ammo box.png" id="5_fos0i"]
+[ext_resource type="Texture2D" uid="uid://c6mfd880rl7li" path="res://Asssets/Bullet Cartridge.png" id="5_trn2v"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_glv2v"]
 sky_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
@@ -41,9 +44,10 @@ bullet_texture = ExtResource("2_r0du0")
 laser_width = 0.5
 laser_time = 0.095
 flash_texture = ExtResource("3_cm0pq")
-flash_size = 0.02
 flash_time = 0.1
 recoil_tilt = 0.395
+bullet = ExtResource("4_lgr22")
+bullet_empty = ExtResource("5_trn2v")
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="Player" unique_id=1964474374]
 mesh = SubResource("CapsuleMesh_i34iy")
@@ -67,3 +71,30 @@ transform = Transform3D(0.9999999, 0, 0, 0, 1, 0, 0, 0, 0.9999999, 0.2921555, 0,
 [node name="RayCast3D" type="RayCast3D" parent="Player/neck" unique_id=395672903]
 transform = Transform3D(1, 0, 0, 0, -0.005128309, -0.9999868, 0, 0.9999868, -0.005128309, 0.79256517, -0.22265041, -0.96757233)
 target_position = Vector3(0, -3.82, 0)
+
+[node name="CanvasLayer" type="CanvasLayer" parent="Player" unique_id=1251867903]
+
+[node name="AmmoBox" type="TextureRect" parent="Player/CanvasLayer" unique_id=1496435613]
+texture_filter = 1
+custom_minimum_size = Vector2(240, 72)
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -64.0
+offset_top = -64.0
+grow_horizontal = 0
+grow_vertical = 0
+texture = ExtResource("5_fos0i")
+expand_mode = 1
+
+[node name="Bullets" type="HBoxContainer" parent="Player/CanvasLayer/AmmoBox" unique_id=551288939]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 6
+alignment = 1

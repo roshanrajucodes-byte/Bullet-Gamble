@@ -7,6 +7,7 @@ const MOUSE_SENS = 0.01
 @onready var neck: Node3D = $neck
 @onready var gun: Node3D = $neck/Gun
 @onready var muzzle: Node3D = get_node_or_null("neck/Gun/Muzzle")
+@onready var bullet_row: HBoxContainer = $CanvasLayer/AmmoBox/Bullets
 
 @export var bullet_texture: Texture2D
 @export var laser_width := 0.08
@@ -21,11 +22,28 @@ const MOUSE_SENS = 0.01
 @export var recoil_tilt := 0.35
 @export var recoil_return := 12.0
 
+@export var max_ammo := 6
+@export var reload_time := 1.0
+@export var bullet: Texture2D
+@export var bullet_empty: Texture2D
+@export var bullet_icon_size := Vector2(24, 48)
+
 var recoil := 0.0
 var gun_rest_pos: Vector3
 var gun_rest_rot: Vector3
+var ammo := 6
+var reloading := false
+var ammo_icons: Array[TextureRect] = []
 
 func shoot() -> void:
+	if reloading:
+		return
+	if ammo <= 0:
+		reload()
+		return
+	ammo -= 1
+	update_ammo()
+
 	var ray := $neck/RayCast3D
 	var start: Vector3 = muzzle.global_position if muzzle else gun.global_position
 	var end: Vector3 = ray.to_global(ray.target_position)
@@ -34,6 +52,9 @@ func shoot() -> void:
 
 	recoil = 1.0
 	muzzle_flash(start)
+
+	if ammo <= 0:
+		reload()
 
 	var length := start.distance_to(end)
 	if length < 0.1:
@@ -77,6 +98,43 @@ func shoot() -> void:
 	tween.tween_property(mat, "albedo_color:a", 0.0, laser_time)
 	tween.chain().tween_callback(laser.queue_free)
 
+func reload() -> void:
+	if reloading or ammo == max_ammo:
+		return
+	reloading = true
+	var step := reload_time / float(max_ammo - ammo)
+	while ammo < max_ammo:
+		await get_tree().create_timer(step).timeout
+		ammo += 1
+		update_ammo()
+	reloading = false
+
+func build_ammo_icons() -> void:
+	for child in bullet_row.get_children():
+		child.queue_free()
+	ammo_icons.clear()
+	for i in max_ammo:
+		var icon := TextureRect.new()
+		icon.texture = bullet
+		icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.custom_minimum_size = bullet_icon_size
+		bullet_row.add_child(icon)
+		ammo_icons.append(icon)
+
+func update_ammo() -> void:
+	for i in ammo_icons.size():
+		var icon := ammo_icons[i]
+		if i < ammo:
+			icon.texture = bullet
+			icon.visible = true
+		elif bullet_empty:
+			icon.texture = bullet_empty
+			icon.visible = true
+		else:
+			icon.visible = false
+
 func muzzle_flash(pos: Vector3) -> void:
 	if flash_texture == null:
 		return
@@ -98,7 +156,13 @@ func muzzle_flash(pos: Vector3) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if event is InputEventMouseMotion:
+	if event.is_action_pressed("ui_cancel"):
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	if event is InputEventMouseButton and event.pressed and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		get_viewport().set_input_as_handled()
+		return
+	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		var mouse_motion:Vector2 = event.relative
 		rotate_y(-(mouse_motion.x * MOUSE_SENS))
 		neck.rotate_x(-(mouse_motion.y * MOUSE_SENS))
@@ -108,6 +172,9 @@ func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	gun_rest_pos = gun.position
 	gun_rest_rot = gun.rotation
+	ammo = max_ammo
+	build_ammo_icons()
+	update_ammo()
 
 func _process(delta: float) -> void:
 	recoil = lerp(recoil, 0.0, recoil_return * delta)
@@ -116,8 +183,10 @@ func _process(delta: float) -> void:
 
 func _physics_process(delta: float) -> void:
 	# Add the gravity.
-	if Input.is_action_just_pressed("shoot"):
+	if Input.is_action_just_pressed("shoot") and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		shoot()
+	if Input.is_action_just_pressed("reload"):
+		reload()
 	if not is_on_floor():
 		velocity += get_gravity() * delta
 
