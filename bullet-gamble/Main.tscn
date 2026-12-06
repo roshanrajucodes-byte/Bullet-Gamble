@@ -40,4 +40,7 @@ mesh = SubResource("CapsuleMesh_i34iy")
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Player" unique_id=1868494325]
 shape = SubResource("CapsuleShape3D_i34iy")
 
-[node name="Camera3D" type="Camera3D" parent="Player" unique_id=677602523]
+[node name="neck" type="Node3D" parent="Player" unique_id=1506066270]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.7119911)
+
+[node name="Eyes" type="Camera3D" parent="Player/neck" unique_id=677602523]
