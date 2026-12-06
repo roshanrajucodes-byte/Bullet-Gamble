@@ -6,10 +6,15 @@ const JUMP_VELOCITY = 4.5
 const MOUSE_SENS = 0.01
 @onready var neck: Node3D = $neck
 @onready var gun: Node3D = $neck/Gun
+@onready var muzzle: Node3D = get_node_or_null("neck/Gun/Muzzle")
 
 @export var bullet_texture: Texture2D
 @export var laser_width := 0.08
 @export var laser_time := 0.12
+
+@export var flash_texture: Texture2D
+@export var flash_size := 0.01
+@export var flash_time := 0.05
 
 @export var recoil_kick_up := 0.05
 @export var recoil_kick_back := 0.08
@@ -22,12 +27,13 @@ var gun_rest_rot: Vector3
 
 func shoot() -> void:
 	var ray := $neck/RayCast3D
-	var start: Vector3 = gun.global_position
+	var start: Vector3 = muzzle.global_position if muzzle else gun.global_position
 	var end: Vector3 = ray.to_global(ray.target_position)
 	if ray.is_colliding():
 		end = ray.get_collision_point()
 
 	recoil = 1.0
+	muzzle_flash(start)
 
 	var length := start.distance_to(end)
 	if length < 0.1:
@@ -70,6 +76,25 @@ func shoot() -> void:
 	tween.tween_property(laser, "scale", Vector3(0.1, 0.1, 1.0), laser_time)
 	tween.tween_property(mat, "albedo_color:a", 0.0, laser_time)
 	tween.chain().tween_callback(laser.queue_free)
+
+func muzzle_flash(pos: Vector3) -> void:
+	if flash_texture == null:
+		return
+	var flash := Sprite3D.new()
+	flash.texture = flash_texture
+	flash.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	flash.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	flash.shaded = false
+	flash.no_depth_test = true
+	flash.pixel_size = flash_size
+	flash.flip_h = randf() > 0.5
+	flash.flip_v = randf() > 0.5
+	flash.modulate = Color(2, 2, 2, 1)
+	gun.add_child(flash)
+	flash.global_position = pos
+	flash.scale = Vector3.ONE * randf_range(0.8, 1.2)
+	await get_tree().create_timer(flash_time).timeout
+	flash.queue_free()
 
 
 func _input(event: InputEvent) -> void:

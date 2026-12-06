@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://n1gd1a5s1yeu" path="res://player.gd" id="1_glv2v"]
 [ext_resource type="Texture2D" uid="uid://ck3rx7pmyli2f" path="res://Asssets/Tracer2.png" id="2_r0du0"]
 [ext_resource type="Texture2D" uid="uid://30pvh1ro15eo" path="res://Asssets/Revo.png" id="2_uu6xs"]
+[ext_resource type="Texture2D" uid="uid://dwd8wtu1s7rjk" path="res://Asssets/Muzzle flash.png" id="3_cm0pq"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_glv2v"]
 sky_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
@@ -37,7 +38,12 @@ size = Vector3(6.8023987, 0.072021484, 6.662323)
 [node name="Player" type="CharacterBody3D" parent="." unique_id=186692893]
 script = ExtResource("1_glv2v")
 bullet_texture = ExtResource("2_r0du0")
-laser_width = 0.25
+laser_width = 0.5
+laser_time = 0.095
+flash_texture = ExtResource("3_cm0pq")
+flash_size = 0.02
+flash_time = 0.1
+recoil_tilt = 0.395
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="Player" unique_id=1964474374]
 mesh = SubResource("CapsuleMesh_i34iy")
@@ -55,6 +61,9 @@ transform = Transform3D(0.22154848, 0, 0.9751495, 0, 1, 0, -0.9751495, 0, 0.2215
 texture_filter = 0
 texture = ExtResource("2_uu6xs")
 
+[node name="Muzzle" type="Marker3D" parent="Player/neck/Gun" unique_id=1492741599]
+transform = Transform3D(0.9999999, 0, 0, 0, 1, 0, 0, 0, 0.9999999, 0.2921555, 0, -0.0010055304)
+
 [node name="RayCast3D" type="RayCast3D" parent="Player/neck" unique_id=395672903]
-transform = Transform3D(1, 0, 0, 0, -0.005128309, -0.9999868, 0, 0.9999868, -0.005128309, 0.79256517, -0.23948503, -0.9345299)
+transform = Transform3D(1, 0, 0, 0, -0.005128309, -0.9999868, 0, 0.9999868, -0.005128309, 0.79256517, -0.22265041, -0.96757233)
 target_position = Vector3(0, -3.82, 0)
