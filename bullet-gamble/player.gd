@@ -1,9 +1,10 @@
+
 extends CharacterBody3D
 
-
-const SPEED = 5.0
-const JUMP_VELOCITY = 4.5
+const SPEED = 9.0
+const JUMP_VELOCITY = 8.0
 const MOUSE_SENS = 0.01
+
 @onready var neck: Node3D = $neck
 @onready var gun: Node3D = $neck/Gun
 @onready var cam: Camera3D = get_node_or_null("neck/Eyes")
@@ -44,8 +45,28 @@ const MOUSE_SENS = 0.01
 @export var stamina_regen := 1.2
 @export var dash_jump_speed := 16.0
 @export var dash_jump_up := 6.0
-@export var air_control := 3.0
 @export var dash_fov_kick := 14.0
+
+@export var max_dashes := 3
+@export var dash_recharge_time := 1.0
+
+@export var max_speed := 30.0
+@export var ground_acceleration := 35.0
+@export var ground_friction := 5.5
+@export var air_acceleration := 10.0
+@export var air_friction := 0.15
+@export var air_max_speed := 34.0
+
+@export var wall_run_speed := 18.0
+@export var wall_acceleration := 14.0
+@export var wall_run_gravity := 2.0
+@export var wall_check_distance := 1.2
+@export var wall_check_height := 0.8
+@export var wall_jump_force := 9.0
+@export var wall_jump_up := 8.0
+@export var wall_jump_lock := 0.18
+
+@export var jump_buffer_time := 0.15
 
 var recoil := 0.0
 var spin_angle := 0.0
@@ -53,35 +74,51 @@ var gun_rest_pos: Vector3
 var gun_rest_rot: Vector3
 var gun_rest_scale: Vector3
 var spin_pivot: Vector3
+
 var ammo := 6
 var reloading := false
 var ammo_icons: Array[TextureRect] = []
 
+var dash_charges := 3
+var dash_recharge_timer := 0.0
 var dashing := false
 var dash_id := 0
 var dash_dir := Vector3.ZERO
+
 var stamina := 3.0
 var base_fov := 75.0
+
+var wall_running := false
+var wall_run_timer := 0.0
+var wall_normal := Vector3.ZERO
+var wall_jump_lock_timer := 0.0
+
+var jump_buffer_timer := 0.0
+
 
 func shoot() -> void:
 	if reloading:
 		return
+
 	if ammo <= 0:
 		reload()
 		return
+
 	ammo -= 1
 	update_ammo()
 
 	var ray := $neck/RayCast3D
 	var start: Vector3 = muzzle.global_position if muzzle else gun.global_position
 	var end: Vector3 = ray.to_global(ray.target_position)
+
 	if ray.is_colliding():
 		end = ray.get_collision_point()
 		var normal: Vector3 = ray.get_collision_normal()
 		var dist := global_position.distance_to(end)
+
 		if normal.y > 0.6 and dist < launch_range:
 			var power := 1.0 - (dist / launch_range) * 0.5
-			velocity.y = max(velocity.y, 0.0) + launch_force * power
+			velocity.y = maxf(velocity.y, 0.0) + launch_force * power
 
 	recoil = 1.0
 	muzzle_flash(start)
@@ -90,6 +127,7 @@ func shoot() -> void:
 		reload()
 
 	var length := start.distance_to(end)
+
 	if length < 0.1:
 		return
 
@@ -131,14 +169,27 @@ func shoot() -> void:
 	tween.tween_property(mat, "albedo_color:a", 0.0, laser_time)
 	tween.chain().tween_callback(laser.queue_free)
 
+
 func dash() -> void:
-	if dashing or stamina < 1.0:
+	if dashing or dash_charges <= 0:
 		return
-	stamina -= 1.0
-	var input_dir := Input.get_vector("Left", "Right", "Up", "Down")
-	dash_dir = (transform.basis * Vector3(input_dir.x, 0, input_dir.y)).normalized()
+
+	dash_charges -= 1
+
+	var look_direction: Vector3
+
+	if cam:
+		look_direction = -cam.global_transform.basis.z
+	else:
+		look_direction = -global_transform.basis.z
+
+	dash_dir = Vector3(look_direction.x, 0.0, look_direction.z).normalized()
+
 	if dash_dir == Vector3.ZERO:
-		dash_dir = -transform.basis.z
+		dash_dir = -global_transform.basis.z
+		dash_dir.y = 0.0
+		dash_dir = dash_dir.normalized()
+
 	dashing = true
 	dash_id += 1
 	var my_id := dash_id
@@ -149,21 +200,30 @@ func dash() -> void:
 		fov_tween.tween_property(cam, "fov", base_fov, 0.3)
 
 	await get_tree().create_timer(dash_time).timeout
+
 	if my_id == dash_id and dashing:
 		dashing = false
-		velocity.x = dash_dir.x * SPEED * 1.5
-		velocity.z = dash_dir.z * SPEED * 1.5
-		velocity.y = 0.0
+		velocity = dash_dir * dash_speed
+
 
 func dash_jump() -> void:
 	dashing = false
 	dash_id += 1
-	velocity = dash_dir * dash_jump_speed
+
+	var flat_velocity := Vector3(velocity.x, 0, velocity.z)
+
+	if flat_velocity.length() < dash_jump_speed:
+		flat_velocity = dash_dir * dash_jump_speed
+
+	velocity.x = flat_velocity.x
+	velocity.z = flat_velocity.z
 	velocity.y = dash_jump_up
+
 
 func reload() -> void:
 	if reloading or ammo == max_ammo:
 		return
+
 	reloading = true
 
 	spin_angle = 0.0
@@ -171,6 +231,7 @@ func reload() -> void:
 	spin.tween_property(self, "spin_angle", TAU * spin_turns, reload_time).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 	var step := reload_time / float(max_ammo - ammo)
+
 	while ammo < max_ammo:
 		await get_tree().create_timer(step).timeout
 		ammo += 1
@@ -178,13 +239,17 @@ func reload() -> void:
 
 	if spin.is_running():
 		await spin.finished
+
 	spin_angle = 0.0
 	reloading = false
+
 
 func build_ammo_icons() -> void:
 	for child in bullet_row.get_children():
 		child.queue_free()
+
 	ammo_icons.clear()
+
 	for i in max_ammo:
 		var icon := TextureRect.new()
 		icon.texture = bullet
@@ -195,9 +260,11 @@ func build_ammo_icons() -> void:
 		bullet_row.add_child(icon)
 		ammo_icons.append(icon)
 
+
 func update_ammo() -> void:
 	for i in ammo_icons.size():
 		var icon := ammo_icons[i]
+
 		if i < ammo:
 			icon.texture = bullet
 			icon.visible = true
@@ -207,9 +274,11 @@ func update_ammo() -> void:
 		else:
 			icon.visible = false
 
+
 func muzzle_flash(pos: Vector3) -> void:
 	if flash_texture == null:
 		return
+
 	var flash := Sprite3D.new()
 	flash.texture = flash_texture
 	flash.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
@@ -220,74 +289,249 @@ func muzzle_flash(pos: Vector3) -> void:
 	flash.flip_h = randf() > 0.5
 	flash.flip_v = randf() > 0.5
 	flash.modulate = Color(2, 2, 2, 1)
+
 	gun.add_child(flash)
 	flash.global_position = pos
 	flash.scale = Vector3.ONE * randf_range(0.8, 1.2)
+
 	await get_tree().create_timer(flash_time).timeout
 	flash.queue_free()
+
+
+func detect_wall_normal() -> Vector3:
+	var space_state := get_world_3d().direct_space_state
+	var origin := global_position + Vector3.UP * wall_check_height
+	var right := global_transform.basis.x.normalized()
+
+	var left_query := PhysicsRayQueryParameters3D.create(
+		origin,
+		origin - right * wall_check_distance
+	)
+	left_query.exclude = [get_rid()]
+
+	var left_hit := space_state.intersect_ray(left_query)
+
+	if not left_hit.is_empty():
+		var normal: Vector3 = left_hit["normal"]
+
+		if absf(normal.y) < 0.2:
+			return normal
+
+	var right_query := PhysicsRayQueryParameters3D.create(
+		origin,
+		origin + right * wall_check_distance
+	)
+	right_query.exclude = [get_rid()]
+
+	var right_hit := space_state.intersect_ray(right_query)
+
+	if not right_hit.is_empty():
+		var normal: Vector3 = right_hit["normal"]
+
+		if absf(normal.y) < 0.2:
+			return normal
+
+	return Vector3.ZERO
+
+
+func wall_run(delta: float) -> bool:
+	var detected_normal := detect_wall_normal()
+
+	if detected_normal == Vector3.ZERO:
+		wall_running = false
+		wall_run_timer = 0.0
+		return false
+
+	wall_normal = detected_normal
+	wall_run_timer += delta
+
+	var tangent := wall_normal.cross(Vector3.UP).normalized()
+	var flat_velocity := Vector3(velocity.x, 0, velocity.z)
+
+	if tangent.dot(flat_velocity) < 0.0:
+		tangent = -tangent
+
+	var current_speed := flat_velocity.length()
+	var target_speed := maxf(current_speed, wall_run_speed)
+	var target_velocity := tangent * target_speed
+
+	var new_velocity := flat_velocity.move_toward(
+		target_velocity,
+		wall_acceleration * delta
+	)
+
+	velocity.x = new_velocity.x
+	velocity.z = new_velocity.z
+
+	if wall_run_timer <= 3.0:
+		velocity.y = move_toward(velocity.y, 0.0, 15.0 * delta)
+	else:
+		velocity.y = -tan(deg_to_rad(15.0)) * target_speed
+
+	if Input.is_action_just_pressed("Boung"):
+		wall_jump()
+		return false
+
+	return true
+
+
+func wall_jump() -> void:
+	var jump_direction := wall_normal.normalized()
+
+	wall_running = false
+	wall_run_timer = 0.0
+	wall_jump_lock_timer = wall_jump_lock
+
+	velocity.x += jump_direction.x * wall_jump_force
+	velocity.z += jump_direction.z * wall_jump_force
+	velocity.y = wall_jump_up
+
+
+func accelerate_horizontal(direction: Vector3, acceleration: float, max_accel_speed: float, delta: float) -> void:
+	if direction == Vector3.ZERO:
+		return
+
+	var flat_velocity := Vector3(velocity.x, 0, velocity.z)
+	var current_speed := flat_velocity.dot(direction)
+	var add_speed := max_accel_speed - current_speed
+
+	if add_speed <= 0.0:
+		return
+
+	var acceleration_speed := acceleration * delta
+	acceleration_speed = minf(acceleration_speed, add_speed)
+
+	velocity.x += direction.x * acceleration_speed
+	velocity.z += direction.z * acceleration_speed
+
+
+func apply_ground_friction(delta: float) -> void:
+	var flat_velocity := Vector3(velocity.x, 0, velocity.z)
+	var speed := flat_velocity.length()
+
+	if speed < 0.1:
+		velocity.x = 0.0
+		velocity.z = 0.0
+		return
+
+	var new_speed := maxf(speed - speed * ground_friction * delta, 0.0)
+	flat_velocity = flat_velocity.normalized() * new_speed
+
+	velocity.x = flat_velocity.x
+	velocity.z = flat_velocity.z
+
+
+func clamp_horizontal_speed(limit: float) -> void:
+	var flat_velocity := Vector3(velocity.x, 0, velocity.z)
+
+	if flat_velocity.length() > limit:
+		flat_velocity = flat_velocity.normalized() * limit
+		velocity.x = flat_velocity.x
+		velocity.z = flat_velocity.z
 
 
 func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
 	if event is InputEventMouseButton and event.pressed and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 		get_viewport().set_input_as_handled()
 		return
+
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		var mouse_motion:Vector2 = event.relative
+		var mouse_motion: Vector2 = event.relative
 		rotate_y(-(mouse_motion.x * MOUSE_SENS))
 		neck.rotate_x(-(mouse_motion.y * MOUSE_SENS))
 		neck.rotation.x = deg_to_rad(clamp(rad_to_deg(neck.rotation.x), -90, 50))
 
+
 func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
 	gun_rest_pos = gun.position
 	gun_rest_rot = gun.rotation
 	gun_rest_scale = gun.scale
+
 	if spin_point:
 		spin_pivot = gun.transform * spin_point.position
 	else:
 		spin_pivot = gun_rest_pos
+
 	if cam:
 		base_fov = cam.fov
 		cam.set_cull_mask_value(2, false)
+
 	if body_mesh:
 		body_mesh.layers = 0
 		body_mesh.set_layer_mask_value(2, true)
+
 	stamina = max_stamina
+	dash_charges = max_dashes
+	dash_recharge_timer = 0.0
+
 	if stamina_bar:
 		stamina_bar.max_value = max_stamina
 		stamina_bar.step = 0.01
+
 	ammo = max_ammo
 	build_ammo_icons()
 	update_ammo()
 
+
 func _process(delta: float) -> void:
-	stamina = min(stamina + stamina_regen * delta, max_stamina)
+	stamina = minf(stamina + stamina_regen * delta, max_stamina)
+
+	if is_on_floor() and dash_charges < max_dashes:
+		dash_recharge_timer += delta
+
+		if dash_recharge_timer >= maxf(dash_recharge_time, 0.01):
+			dash_charges += 1
+			dash_recharge_timer = 0.0
+	elif dash_charges >= max_dashes:
+		dash_recharge_timer = 0.0
+
 	if stamina_bar:
 		stamina_bar.value = stamina
 
 	recoil = lerp(recoil, 0.0, recoil_return * delta)
-	var pos := gun_rest_pos + Vector3(0, recoil * recoil_kick_up, recoil * recoil_kick_back)
-	var rot_basis := Basis.from_euler(gun_rest_rot + Vector3(recoil * recoil_tilt, 0, 0)).scaled(gun_rest_scale)
+
+	var pos := gun_rest_pos + Vector3(
+		0,
+		recoil * recoil_kick_up,
+		recoil * recoil_kick_back
+	)
+
+	var rot_basis := Basis.from_euler(
+		gun_rest_rot + Vector3(recoil * recoil_tilt, 0, 0)
+	).scaled(gun_rest_scale)
 
 	if spin_angle != 0.0:
 		var axis := (Basis.from_euler(gun_rest_rot) * spin_axis).normalized()
 		var spin_basis := Basis(axis, spin_angle)
+
 		pos = spin_pivot + spin_basis * (pos - spin_pivot)
 		rot_basis = spin_basis * rot_basis
 
 	gun.transform = Transform3D(rot_basis, pos)
 
+
 func _physics_process(delta: float) -> void:
-	# Add the gravity.
 	if Input.is_action_just_pressed("shoot") and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		shoot()
+
 	if Input.is_action_just_pressed("reload"):
 		reload()
+
 	if Input.is_action_just_pressed("dash"):
 		dash()
+
+	if Input.is_action_just_pressed("Boung"):
+		jump_buffer_timer = jump_buffer_time
+	else:
+		jump_buffer_timer = maxf(jump_buffer_timer - delta, 0.0)
+
+	wall_jump_lock_timer = maxf(wall_jump_lock_timer - delta, 0.0)
 
 	if dashing:
 		if Input.is_action_just_pressed("Boung"):
@@ -297,32 +541,52 @@ func _physics_process(delta: float) -> void:
 			move_and_slide()
 			return
 
+	if is_on_floor():
+		wall_running = false
+		wall_run_timer = 0.0
+
+	if not is_on_floor() and not wall_running and wall_jump_lock_timer <= 0.0:
+		var detected_normal := detect_wall_normal()
+		var flat_speed := Vector2(velocity.x, velocity.z).length()
+
+		if detected_normal != Vector3.ZERO and flat_speed > 3.0:
+			wall_running = true
+			wall_run_timer = 0.0
+			wall_normal = detected_normal
+
+	if wall_running:
+		if wall_run(delta):
+			move_and_slide()
+			return
+
 	if not is_on_floor():
 		velocity += get_gravity() * delta
 
-	# Handle jump.
-	if Input.is_action_just_pressed("Boung") and is_on_floor():
-		velocity.y = JUMP_VELOCITY
-
-	# Get the input direction and handle the movement/deceleration.
-	# As good practice, you should replace UI actions with custom gameplay actions.
 	var input_dir := Input.get_vector("Left", "Right", "Up", "Down")
 	var direction := (transform.basis * Vector3(input_dir.x, 0, input_dir.y)).normalized()
+
 	if is_on_floor():
-		if direction:
-			velocity.x = direction.x * SPEED
-			velocity.z = direction.z * SPEED
+		if jump_buffer_timer > 0.0:
+			velocity.y = JUMP_VELOCITY
+			jump_buffer_timer = 0.0
+
+		if direction != Vector3.ZERO:
+			accelerate_horizontal(direction, ground_acceleration, max_speed, delta)
 		else:
-			velocity.x = move_toward(velocity.x, 0, SPEED)
-			velocity.z = move_toward(velocity.z, 0, SPEED)
+			apply_ground_friction(delta)
 	else:
-		var flat := Vector2(velocity.x, velocity.z)
-		if direction:
-			var target := Vector2(direction.x, direction.z) * maxf(SPEED, flat.length())
-			flat = flat.lerp(target, air_control * delta)
-		else:
-			flat = flat.move_toward(Vector2.ZERO, 2.0 * delta)
-		velocity.x = flat.x
-		velocity.z = flat.y
+		if direction != Vector3.ZERO:
+			accelerate_horizontal(direction, air_acceleration, air_max_speed, delta)
+
+		var flat_velocity := Vector3(velocity.x, 0, velocity.z)
+		flat_velocity = flat_velocity.move_toward(
+			Vector3.ZERO,
+			air_friction * delta
+		)
+
+		velocity.x = flat_velocity.x
+		velocity.z = flat_velocity.z
+
+	clamp_horizontal_speed(max_speed)
 
 	move_and_slide()

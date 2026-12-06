@@ -48,6 +48,7 @@ flash_time = 0.1
 recoil_tilt = 0.395
 bullet = ExtResource("4_lgr22")
 bullet_empty = ExtResource("5_trn2v")
+stamina_regen = 0.5
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="Player" unique_id=1964474374]
 mesh = SubResource("CapsuleMesh_i34iy")
@@ -101,3 +102,13 @@ grow_horizontal = 2
 grow_vertical = 2
 theme_override_constants/separation = 6
 alignment = 1
+
+[node name="CSGBox3D2" type="CSGBox3D" parent="." unique_id=1354837228]
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, -20.5, 26.5, 12.000001)
+use_collision = true
+size = Vector3(86, 1, 54)
+
+[node name="CSGBox3D3" type="CSGBox3D" parent="." unique_id=1119357982]
+transform = Transform3D(1.0000001, 0, 0, 0, 1.0000001, 0, 0, 0, 1, -37.937775, 10.770512, -11.5)
+use_collision = true
+size = Vector3(70, 38, 4)
