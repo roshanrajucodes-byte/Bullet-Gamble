@@ -7,6 +7,8 @@
 [ext_resource type="Texture2D" uid="uid://b5it805pufsv7" path="res://Asssets/Bulle.png" id="4_lgr22"]
 [ext_resource type="Texture2D" uid="uid://cj3lyeawhe128" path="res://Asssets/ammo box.png" id="5_fos0i"]
 [ext_resource type="Texture2D" uid="uid://c6mfd880rl7li" path="res://Asssets/Bullet Cartridge.png" id="5_trn2v"]
+[ext_resource type="Script" uid="uid://b4hphxp6uad8i" path="res://slime.gd" id="8_03owx"]
+[ext_resource type="Texture2D" uid="uid://hdb8g8x065w1" path="res://Asssets/slime.png" id="8_trn2v"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_glv2v"]
 sky_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
@@ -23,6 +25,45 @@ sky = SubResource("Sky_uu6xs")
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_i34iy"]
 
+[sub_resource type="AtlasTexture" id="AtlasTexture_03owx"]
+atlas = ExtResource("8_trn2v")
+region = Rect2(0, 32, 64, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_wkp8b"]
+atlas = ExtResource("8_trn2v")
+region = Rect2(64, 32, 64, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_20pc6"]
+atlas = ExtResource("8_trn2v")
+region = Rect2(128, 32, 64, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_5vvyt"]
+atlas = ExtResource("8_trn2v")
+region = Rect2(192, 32, 64, 32)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_lfkbx"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_03owx")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_wkp8b")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_20pc6")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_5vvyt")
+}],
+"loop": 1,
+"name": &"default",
+"speed": 5.0
+}]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_77to7"]
+size = Vector3(2.32753, 1.1983643, 0.85546875)
+
 [node name="Node3D" type="Node3D" unique_id=461760935]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4714781, 0)
 
@@ -38,7 +79,7 @@ transform = Transform3D(11.74, 0, 0, 0, 11.74, 0, 0, 0, 11.74, 0.01815319, -0.75
 use_collision = true
 size = Vector3(27.122879, 0.072021484, 2.5604782)
 
-[node name="Player" type="CharacterBody3D" parent="." unique_id=186692893]
+[node name="Player" type="CharacterBody3D" parent="." unique_id=186692893 groups=["player"]]
 script = ExtResource("1_glv2v")
 bullet_texture = ExtResource("2_r0du0")
 laser_width = 0.5
@@ -112,3 +153,14 @@ size = Vector3(86, 1, 54)
 transform = Transform3D(1.0000001, 0, 0, 0, 1.0000001, 0, 0, 0, 1, -37.937775, 10.770512, -11.5)
 use_collision = true
 size = Vector3(70, 38, 4)
+
+[node name="slime" type="CharacterBody3D" parent="." unique_id=158652812]
+script = ExtResource("8_03owx")
+
+[node name="AnimatedSprite3D" type="AnimatedSprite3D" parent="slime" unique_id=1979409197]
+transform = Transform3D(4.7054005, 0, 0, 0, 4.7054005, 0, 0, 0, 4.7054005, 2.925983, 0.67656076, 0)
+sprite_frames = SubResource("SpriteFrames_lfkbx")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="slime" unique_id=1100285269]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.8259354, 0.3580122, 0.022462845)
+shape = SubResource("BoxShape3D_77to7")

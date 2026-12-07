@@ -447,6 +447,7 @@ func _input(event: InputEvent) -> void:
 
 
 func _ready() -> void:
+	
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 	gun_rest_pos = gun.position
@@ -585,7 +586,7 @@ func _physics_process(delta: float) -> void:
 		)
 
 		velocity.x = flat_velocity.x
-		velocity.z = flat_velocity.z
+		velocity.z = flat_velocity.z 
 
 	clamp_horizontal_speed(max_speed)
 
