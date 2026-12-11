@@ -549,9 +549,12 @@ func _process(delta: float) -> void:
 
 	if cam:
 		var target_tilt := 0.0
-		if wall_running:
-			var right := global_transform.basis.x
-			target_tilt = deg_to_rad(wall_tilt) * signf(right.dot(wall_normal))
+		if wall_running and wall_normal != Vector3.ZERO:
+			var move_dir := Vector3(velocity.x, 0, velocity.z).normalized()
+			if move_dir == Vector3.ZERO:
+				move_dir = -global_transform.basis.z
+			var side := signf(move_dir.cross(Vector3.UP).dot(wall_normal))
+			target_tilt = -deg_to_rad(wall_tilt) * side
 		cam.rotation.z = lerp_angle(cam.rotation.z, target_tilt, wall_tilt_speed * delta)
 
 

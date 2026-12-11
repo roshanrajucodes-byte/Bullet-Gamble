@@ -159,6 +159,7 @@ script = ExtResource("8_03owx")
 
 [node name="AnimatedSprite3D" type="AnimatedSprite3D" parent="slime" unique_id=1979409197]
 transform = Transform3D(4.7054005, 0, 0, 0, 4.7054005, 0, 0, 0, 4.7054005, 2.925983, 0.67656076, 0)
+texture_filter = 0
 sprite_frames = SubResource("SpriteFrames_lfkbx")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="slime" unique_id=1100285269]
