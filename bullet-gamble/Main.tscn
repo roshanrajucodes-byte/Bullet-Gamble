@@ -5,10 +5,14 @@
 [ext_resource type="Texture2D" uid="uid://30pvh1ro15eo" path="res://Asssets/Revo.png" id="2_uu6xs"]
 [ext_resource type="Texture2D" uid="uid://dwd8wtu1s7rjk" path="res://Asssets/Muzzle flash.png" id="3_cm0pq"]
 [ext_resource type="Texture2D" uid="uid://b5it805pufsv7" path="res://Asssets/Bulle.png" id="4_lgr22"]
-[ext_resource type="Texture2D" uid="uid://cj3lyeawhe128" path="res://Asssets/ammo box.png" id="5_fos0i"]
 [ext_resource type="Texture2D" uid="uid://c6mfd880rl7li" path="res://Asssets/Bullet Cartridge.png" id="5_trn2v"]
+[ext_resource type="Texture2D" uid="uid://drl66eds66uv2" path="res://Asssets/Exploas.png" id="6_c6i3y"]
+[ext_resource type="Texture2D" uid="uid://dci277318vave" path="res://Asssets/ammo box slot.png" id="7_03owx"]
+[ext_resource type="Texture2D" uid="uid://tlmgwldohpyy" path="res://Electric bullet.png" id="7_c2ibq"]
 [ext_resource type="Script" uid="uid://b4hphxp6uad8i" path="res://slime.gd" id="8_03owx"]
+[ext_resource type="Texture2D" uid="uid://blks7bmrpwxfo" path="res://Asssets/Bulletcursed.png" id="8_j4qnp"]
 [ext_resource type="Texture2D" uid="uid://hdb8g8x065w1" path="res://Asssets/slime.png" id="8_trn2v"]
+[ext_resource type="Texture2D" uid="uid://b2c7oiv7pyxsl" path="res://Asssets/Rubber bullet.png" id="9_fpfj3"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_glv2v"]
 sky_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
@@ -89,6 +93,10 @@ flash_time = 0.1
 recoil_tilt = 0.395
 bullet = ExtResource("4_lgr22")
 bullet_empty = ExtResource("5_trn2v")
+bullet_explosive = ExtResource("6_c6i3y")
+bullet_shock = ExtResource("7_c2ibq")
+bullet_cursed = ExtResource("8_j4qnp")
+bullet_ricochet = ExtResource("9_fpfj3")
 stamina_regen = 0.5
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="Player" unique_id=1964474374]
@@ -122,16 +130,17 @@ target_position = Vector3(0, -3.82, 0)
 [node name="AmmoBox" type="TextureRect" parent="Player/CanvasLayer" unique_id=1496435613]
 texture_filter = 1
 custom_minimum_size = Vector2(240, 72)
-anchors_preset = 3
-anchor_left = 1.0
+anchors_preset = 7
+anchor_left = 0.5
 anchor_top = 1.0
-anchor_right = 1.0
+anchor_right = 0.5
 anchor_bottom = 1.0
-offset_left = -64.0
-offset_top = -64.0
-grow_horizontal = 0
+offset_left = -120.0
+offset_top = -72.0
+offset_right = 120.0
+grow_horizontal = 2
 grow_vertical = 0
-texture = ExtResource("5_fos0i")
+texture = ExtResource("7_03owx")
 expand_mode = 1
 
 [node name="Bullets" type="HBoxContainer" parent="Player/CanvasLayer/AmmoBox" unique_id=551288939]

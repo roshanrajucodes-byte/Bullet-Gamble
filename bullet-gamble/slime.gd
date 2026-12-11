@@ -1,18 +1,21 @@
-
 extends CharacterBody3D
 
 @export var speed := 5.0
 @export var jump_force := 7.0
 @export var jump_interval := 1.2
 @export var detection_range := 20.0
+@export var max_health := 30
 
 @onready var sprite: AnimatedSprite3D = $AnimatedSprite3D
 
 
 var player: Node3D
 var jump_timer := 0.0
+var health := 30
 
 func _ready() -> void:
+	add_to_group("enemy")
+	health = max_health
 	player = get_tree().get_first_node_in_group("player")
 
 	if player == null:
@@ -51,3 +54,12 @@ func hop_toward_player() -> void:
 	velocity.x = direction.x * speed
 	velocity.z = direction.z * speed
 	velocity.y = jump_force
+
+
+func take_damage(amount: int) -> void:
+	health -= amount
+	sprite.modulate = Color(3, 3, 3, 1)
+	var tween := create_tween()
+	tween.tween_property(sprite, "modulate", Color.WHITE, 0.12)
+	if health <= 0:
+		queue_free()

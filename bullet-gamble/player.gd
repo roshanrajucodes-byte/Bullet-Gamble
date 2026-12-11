@@ -32,6 +32,29 @@ const MOUSE_SENS = 0.01
 @export var bullet_empty: Texture2D
 @export var bullet_icon_size := Vector2(24, 48)
 
+@export var bullet_explosive: Texture2D
+@export var bullet_shock: Texture2D
+@export var bullet_cursed: Texture2D
+@export var bullet_ricochet: Texture2D
+
+@export var normal_weight := 50.0
+@export var explosive_weight := 13.0
+@export var shock_weight := 13.0
+@export var cursed_weight := 10.0
+@export var ricochet_weight := 10.0
+
+@export var normal_damage := 10
+@export var explosive_damage := 25
+@export var explosion_radius := 4.0
+@export var explosion_force := 12.0
+@export var shock_damage := 12
+@export var shock_chain_count := 3
+@export var shock_chain_range := 8.0
+@export var cursed_damage := 45
+@export var cursed_misfire_chance := 0.5
+@export var ricochet_damage := 12
+@export var ricochet_bounces := 3
+
 @export var spin_turns := 2
 @export var spin_axis := Vector3(0, 0, 1)
 
@@ -84,6 +107,9 @@ var ammo := 6
 var reloading := false
 var ammo_icons: Array[TextureRect] = []
 
+enum BulletType { NORMAL, EXPLOSIVE, SHOCK, CURSED, RICOCHET }
+var chambers: Array[int] = []
+
 var dash_charges := 3
 var dash_recharge_timer := 0.0
 var dashing := false
@@ -111,15 +137,18 @@ func shoot() -> void:
 		reload()
 		return
 
+	var type: int = chambers[ammo - 1]
 	ammo -= 1
 	update_ammo()
 
-	var ray := $neck/RayCast3D
+	var ray := $neck/RayCast3D as RayCast3D
 	var start: Vector3 = muzzle.global_position if muzzle else gun.global_position
 	var end: Vector3 = ray.to_global(ray.target_position)
+	var hit_node: Node = null
 
 	if ray.is_colliding():
 		end = ray.get_collision_point()
+		hit_node = ray.get_collider()
 		var normal: Vector3 = ray.get_collision_normal()
 		var dist := global_position.distance_to(end)
 
@@ -130,9 +159,37 @@ func shoot() -> void:
 	recoil = 1.0
 	muzzle_flash(start)
 
+	match type:
+		BulletType.NORMAL:
+			spawn_laser(start, end, Color.WHITE, 1.0)
+			damage_target(hit_node, normal_damage)
+		BulletType.EXPLOSIVE:
+			spawn_laser(start, end, Color("FF8A2B"), 1.2)
+			if hit_node:
+				explode(end)
+		BulletType.SHOCK:
+			spawn_laser(start, end, Color("36B8C9"), 1.0)
+			damage_target(hit_node, shock_damage)
+			if hit_node and hit_node.is_in_group("enemy"):
+				shock_chain(hit_node as Node3D)
+		BulletType.CURSED:
+			if randf() < cursed_misfire_chance:
+				recoil = 2.0
+				spin_angle = 0.0
+				var jam := create_tween()
+				jam.tween_property(self, "spin_angle", -TAU, 0.35)
+				jam.tween_callback(func() -> void: spin_angle = 0.0)
+			else:
+				spawn_laser(start, end, Color("7B4BD6"), 1.6)
+				damage_target(hit_node, cursed_damage)
+		BulletType.RICOCHET:
+			ricochet(start, ray)
+
 	if ammo <= 0:
 		reload()
 
+
+func spawn_laser(start: Vector3, end: Vector3, color: Color, width_scale: float) -> void:
 	var length := start.distance_to(end)
 
 	if length < 0.1:
@@ -144,18 +201,22 @@ func shoot() -> void:
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	mat.albedo_texture = bullet_texture
+	mat.albedo_color = color
 	mat.emission_enabled = true
 	mat.emission_texture = bullet_texture
-	mat.emission = Color.WHITE
+	mat.emission = color
 	mat.emission_energy_multiplier = 3.0
 
 	var quad := QuadMesh.new()
-	quad.size = Vector2(length, laser_width)
+	quad.size = Vector2(length, laser_width * width_scale)
 
 	var laser := Node3D.new()
 	get_tree().current_scene.add_child(laser)
 	laser.global_position = start
-	laser.look_at(end, Vector3.UP)
+	var up := Vector3.UP
+	if absf((end - start).normalized().dot(up)) > 0.99:
+		up = Vector3.RIGHT
+	laser.look_at(end, up)
 
 	var a := MeshInstance3D.new()
 	a.mesh = quad
@@ -175,6 +236,124 @@ func shoot() -> void:
 	tween.tween_property(laser, "scale", Vector3(0.1, 0.1, 1.0), laser_time)
 	tween.tween_property(mat, "albedo_color:a", 0.0, laser_time)
 	tween.chain().tween_callback(laser.queue_free)
+
+
+func damage_target(target: Node, amount: int) -> void:
+	if target and target.has_method("take_damage"):
+		target.take_damage(amount)
+
+
+func explode(pos: Vector3) -> void:
+	for enemy in get_tree().get_nodes_in_group("enemy"):
+		var body := enemy as Node3D
+		if body == null:
+			continue
+		var dist := body.global_position.distance_to(pos)
+		if dist > explosion_radius:
+			continue
+		var falloff := 1.0 - dist / explosion_radius * 0.5
+		damage_target(body, int(explosive_damage * falloff))
+		if body is CharacterBody3D:
+			var push := (body.global_position - pos).normalized()
+			(body as CharacterBody3D).velocity += push * explosion_force + Vector3.UP * explosion_force * 0.5
+
+	var self_dist := global_position.distance_to(pos)
+	if self_dist < explosion_radius:
+		var away := (global_position - pos).normalized()
+		velocity += away * explosion_force * (1.0 - self_dist / explosion_radius)
+
+	var blast := MeshInstance3D.new()
+	var sphere := SphereMesh.new()
+	sphere.radius = 0.5
+	sphere.height = 1.0
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_color = Color("FF8A2B")
+	mat.emission_enabled = true
+	mat.emission = Color("FFC94A")
+	mat.emission_energy_multiplier = 4.0
+	sphere.material = mat
+	blast.mesh = sphere
+	get_tree().current_scene.add_child(blast)
+	blast.global_position = pos
+	var tween := blast.create_tween().set_parallel(true)
+	tween.tween_property(blast, "scale", Vector3.ONE * explosion_radius * 2.0, 0.2).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	tween.tween_property(mat, "albedo_color:a", 0.0, 0.25)
+	tween.chain().tween_callback(blast.queue_free)
+
+
+func shock_chain(first: Node3D) -> void:
+	var hit: Array[Node3D] = [first]
+	var current := first
+	for i in shock_chain_count:
+		var best: Node3D = null
+		var best_dist := shock_chain_range
+		for enemy in get_tree().get_nodes_in_group("enemy"):
+			var body := enemy as Node3D
+			if body == null or hit.has(body):
+				continue
+			var dist := body.global_position.distance_to(current.global_position)
+			if dist < best_dist:
+				best_dist = dist
+				best = body
+		if best == null:
+			return
+		spawn_laser(current.global_position, best.global_position, Color("A6F5F0"), 0.6)
+		damage_target(best, shock_damage)
+		hit.append(best)
+		current = best
+
+
+func ricochet(start: Vector3, ray: RayCast3D) -> void:
+	var space := get_world_3d().direct_space_state
+	var origin := ray.global_position
+	var dir := (ray.to_global(ray.target_position) - origin).normalized()
+	var draw_from := start
+	for i in ricochet_bounces + 1:
+		var query := PhysicsRayQueryParameters3D.create(origin, origin + dir * 100.0)
+		query.exclude = [get_rid()]
+		var result := space.intersect_ray(query)
+		if result.is_empty():
+			spawn_laser(draw_from, origin + dir * 100.0, Color("D6E2F2"), 0.9)
+			return
+		var point: Vector3 = result["position"]
+		var normal: Vector3 = result["normal"]
+		var collider: Node = result["collider"]
+		spawn_laser(draw_from, point, Color("D6E2F2"), 0.9)
+		damage_target(collider, ricochet_damage)
+		dir = dir.bounce(normal).normalized()
+		origin = point + normal * 0.05
+		draw_from = point
+
+
+func roll_bullet() -> int:
+	var weights := [normal_weight, explosive_weight, shock_weight, cursed_weight, ricochet_weight]
+	var total := 0.0
+	for w in weights:
+		total += float(w)
+	var r := randf() * total
+	for i in weights.size():
+		r -= float(weights[i])
+		if r <= 0.0:
+			return i
+	return BulletType.NORMAL
+
+
+func texture_for(type: int) -> Texture2D:
+	var tex: Texture2D = null
+	match type:
+		BulletType.EXPLOSIVE:
+			tex = bullet_explosive
+		BulletType.SHOCK:
+			tex = bullet_shock
+		BulletType.CURSED:
+			tex = bullet_cursed
+		BulletType.RICOCHET:
+			tex = bullet_ricochet
+	if tex == null:
+		tex = bullet
+	return tex
 
 
 func dash() -> void:
@@ -241,6 +420,7 @@ func reload() -> void:
 
 	while ammo < max_ammo:
 		await get_tree().create_timer(step).timeout
+		chambers[ammo] = roll_bullet()
 		ammo += 1
 		update_ammo()
 
@@ -273,7 +453,7 @@ func update_ammo() -> void:
 		var icon := ammo_icons[i]
 
 		if i < ammo:
-			icon.texture = bullet
+			icon.texture = texture_for(chambers[i])
 			icon.visible = true
 		elif bullet_empty:
 			icon.texture = bullet_empty
@@ -507,6 +687,9 @@ func _ready() -> void:
 		stamina_bar.step = 0.01
 
 	ammo = max_ammo
+	chambers.clear()
+	for i in max_ammo:
+		chambers.append(roll_bullet())
 	build_ammo_icons()
 	update_ammo()
 
