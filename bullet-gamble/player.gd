@@ -1,4 +1,3 @@
-
 extends CharacterBody3D
 
 const SPEED = 9.0
@@ -51,20 +50,26 @@ const MOUSE_SENS = 0.01
 @export var dash_recharge_time := 1.0
 
 @export var max_speed := 30.0
-@export var ground_acceleration := 35.0
-@export var ground_friction := 5.5
+@export var ground_speed := 11.0
+@export var ground_acceleration := 70.0
+@export var ground_friction := 7.0
 @export var air_acceleration := 10.0
 @export var air_friction := 0.15
-@export var air_max_speed := 34.0
+@export var air_max_speed := 12.0
 
-@export var wall_run_speed := 18.0
-@export var wall_acceleration := 14.0
+@export var wall_run_speed := 15.0
+@export var wall_acceleration := 30.0
 @export var wall_run_gravity := 2.0
-@export var wall_check_distance := 1.2
-@export var wall_check_height := 0.8
-@export var wall_jump_force := 9.0
+@export var wall_run_max_time := 1.6
+@export var wall_min_speed := 4.0
+@export var wall_stick_force := 4.0
+@export var wall_check_distance := 1.0
+@export var wall_check_height := 0.0
+@export var wall_jump_force := 10.0
 @export var wall_jump_up := 8.0
-@export var wall_jump_lock := 0.18
+@export var wall_jump_lock := 0.3
+@export var wall_tilt := 10.0
+@export var wall_tilt_speed := 8.0
 
 @export var jump_buffer_time := 0.15
 
@@ -92,6 +97,8 @@ var wall_running := false
 var wall_run_timer := 0.0
 var wall_normal := Vector3.ZERO
 var wall_jump_lock_timer := 0.0
+var last_wall_normal := Vector3.ZERO
+var wall_side := 0.0
 
 var jump_buffer_timer := 0.0
 
@@ -298,93 +305,113 @@ func muzzle_flash(pos: Vector3) -> void:
 	flash.queue_free()
 
 
+func cast_wall(origin: Vector3, dir: Vector3) -> Vector3:
+	var query := PhysicsRayQueryParameters3D.create(origin, origin + dir * wall_check_distance)
+	query.exclude = [get_rid()]
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	if hit.is_empty():
+		return Vector3.ZERO
+	var normal: Vector3 = hit["normal"]
+	if absf(normal.y) > 0.2:
+		return Vector3.ZERO
+	return normal
+
+
 func detect_wall_normal() -> Vector3:
-	var space_state := get_world_3d().direct_space_state
 	var origin := global_position + Vector3.UP * wall_check_height
+
+	if wall_running and wall_normal != Vector3.ZERO:
+		return cast_wall(origin, -wall_normal)
+
 	var right := global_transform.basis.x.normalized()
 
-	var left_query := PhysicsRayQueryParameters3D.create(
-		origin,
-		origin - right * wall_check_distance
-	)
-	left_query.exclude = [get_rid()]
+	var left_normal := cast_wall(origin, -right)
+	if left_normal != Vector3.ZERO:
+		wall_side = -1.0
+		return left_normal
 
-	var left_hit := space_state.intersect_ray(left_query)
-
-	if not left_hit.is_empty():
-		var normal: Vector3 = left_hit["normal"]
-
-		if absf(normal.y) < 0.2:
-			return normal
-
-	var right_query := PhysicsRayQueryParameters3D.create(
-		origin,
-		origin + right * wall_check_distance
-	)
-	right_query.exclude = [get_rid()]
-
-	var right_hit := space_state.intersect_ray(right_query)
-
-	if not right_hit.is_empty():
-		var normal: Vector3 = right_hit["normal"]
-
-		if absf(normal.y) < 0.2:
-			return normal
+	var right_normal := cast_wall(origin, right)
+	if right_normal != Vector3.ZERO:
+		wall_side = 1.0
+		return right_normal
 
 	return Vector3.ZERO
 
 
-func wall_run(delta: float) -> bool:
+func can_start_wall_run(normal: Vector3, input_dir: Vector2) -> bool:
+	if normal == Vector3.ZERO:
+		return false
+	if input_dir.y > -0.3:
+		return false
+	var flat_velocity := Vector3(velocity.x, 0, velocity.z)
+	if flat_velocity.length() < wall_min_speed:
+		return false
+	if flat_velocity.normalized().dot(normal) > 0.3:
+		return false
+	if last_wall_normal != Vector3.ZERO and normal.dot(last_wall_normal) > 0.9:
+		return false
+	return true
+
+
+func wall_run(delta: float, input_dir: Vector2) -> bool:
 	var detected_normal := detect_wall_normal()
 
-	if detected_normal == Vector3.ZERO:
-		wall_running = false
-		wall_run_timer = 0.0
+	if detected_normal == Vector3.ZERO or input_dir.y > -0.1 or wall_run_timer > wall_run_max_time:
+		stop_wall_run()
 		return false
 
 	wall_normal = detected_normal
 	wall_run_timer += delta
 
+	var forward := -global_transform.basis.z
 	var tangent := wall_normal.cross(Vector3.UP).normalized()
-	var flat_velocity := Vector3(velocity.x, 0, velocity.z)
-
-	if tangent.dot(flat_velocity) < 0.0:
+	if tangent.dot(forward) < 0.0:
 		tangent = -tangent
 
-	var current_speed := flat_velocity.length()
-	var target_speed := maxf(current_speed, wall_run_speed)
-	var target_velocity := tangent * target_speed
+	var flat_velocity := Vector3(velocity.x, 0, velocity.z)
+	var target_speed := maxf(flat_velocity.length(), wall_run_speed)
+	var new_velocity := flat_velocity.move_toward(tangent * target_speed, wall_acceleration * delta)
 
-	var new_velocity := flat_velocity.move_toward(
-		target_velocity,
-		wall_acceleration * delta
-	)
+	velocity.x = new_velocity.x - wall_normal.x * wall_stick_force
+	velocity.z = new_velocity.z - wall_normal.z * wall_stick_force
 
-	velocity.x = new_velocity.x
-	velocity.z = new_velocity.z
+	var fall := wall_run_timer / wall_run_max_time
+	velocity.y = move_toward(velocity.y, -wall_run_gravity * fall * 3.0, 20.0 * delta)
 
-	if wall_run_timer <= 3.0:
-		velocity.y = move_toward(velocity.y, 0.0, 15.0 * delta)
-	else:
-		velocity.y = -tan(deg_to_rad(15.0)) * target_speed
-
-	if Input.is_action_just_pressed("Boung"):
+	if jump_buffer_timer > 0.0:
+		jump_buffer_timer = 0.0
 		wall_jump()
 		return false
 
 	return true
 
 
-func wall_jump() -> void:
-	var jump_direction := wall_normal.normalized()
-
+func stop_wall_run() -> void:
+	if wall_running:
+		last_wall_normal = wall_normal
 	wall_running = false
 	wall_run_timer = 0.0
+
+
+func wall_jump() -> void:
+	var jump_direction := wall_normal.normalized()
+	var forward := -global_transform.basis.z
+	forward.y = 0.0
+	forward = forward.normalized()
+
+	stop_wall_run()
 	wall_jump_lock_timer = wall_jump_lock
 
-	velocity.x += jump_direction.x * wall_jump_force
-	velocity.z += jump_direction.z * wall_jump_force
+	var flat_velocity := Vector3(velocity.x, 0, velocity.z)
+	flat_velocity -= jump_direction * flat_velocity.dot(jump_direction)
+	flat_velocity += jump_direction * wall_jump_force + forward * 2.0
+
+	velocity.x = flat_velocity.x
+	velocity.z = flat_velocity.z
 	velocity.y = wall_jump_up
+
+	if dash_charges < max_dashes:
+		dash_charges += 1
 
 
 func accelerate_horizontal(direction: Vector3, acceleration: float, max_accel_speed: float, delta: float) -> void:
@@ -405,7 +432,7 @@ func accelerate_horizontal(direction: Vector3, acceleration: float, max_accel_sp
 	velocity.z += direction.z * acceleration_speed
 
 
-func apply_ground_friction(delta: float) -> void:
+func apply_ground_friction(delta: float, holding_input: bool) -> void:
 	var flat_velocity := Vector3(velocity.x, 0, velocity.z)
 	var speed := flat_velocity.length()
 
@@ -414,7 +441,11 @@ func apply_ground_friction(delta: float) -> void:
 		velocity.z = 0.0
 		return
 
-	var new_speed := maxf(speed - speed * ground_friction * delta, 0.0)
+	var friction := ground_friction
+	if holding_input and speed <= ground_speed:
+		friction *= 0.3
+
+	var new_speed := maxf(speed - maxf(speed, 4.0) * friction * delta, 0.0)
 	flat_velocity = flat_velocity.normalized() * new_speed
 
 	velocity.x = flat_velocity.x
@@ -516,6 +547,13 @@ func _process(delta: float) -> void:
 
 	gun.transform = Transform3D(rot_basis, pos)
 
+	if cam:
+		var target_tilt := 0.0
+		if wall_running:
+			var right := global_transform.basis.x
+			target_tilt = deg_to_rad(wall_tilt) * signf(right.dot(wall_normal))
+		cam.rotation.z = lerp_angle(cam.rotation.z, target_tilt, wall_tilt_speed * delta)
+
 
 func _physics_process(delta: float) -> void:
 	if Input.is_action_just_pressed("shoot") and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
@@ -542,39 +580,40 @@ func _physics_process(delta: float) -> void:
 			move_and_slide()
 			return
 
+	var input_dir := Input.get_vector("Left", "Right", "Up", "Down")
+	var direction := (transform.basis * Vector3(input_dir.x, 0, input_dir.y)).normalized()
+
 	if is_on_floor():
-		wall_running = false
-		wall_run_timer = 0.0
+		stop_wall_run()
+		last_wall_normal = Vector3.ZERO
 
 	if not is_on_floor() and not wall_running and wall_jump_lock_timer <= 0.0:
 		var detected_normal := detect_wall_normal()
-		var flat_speed := Vector2(velocity.x, velocity.z).length()
-
-		if detected_normal != Vector3.ZERO and flat_speed > 3.0:
+		if can_start_wall_run(detected_normal, input_dir):
 			wall_running = true
 			wall_run_timer = 0.0
 			wall_normal = detected_normal
+			velocity.y = maxf(velocity.y, 0.0)
+			if dash_charges < max_dashes:
+				dash_charges = max_dashes
 
 	if wall_running:
-		if wall_run(delta):
+		if wall_run(delta, input_dir):
 			move_and_slide()
 			return
 
 	if not is_on_floor():
 		velocity += get_gravity() * delta
 
-	var input_dir := Input.get_vector("Left", "Right", "Up", "Down")
-	var direction := (transform.basis * Vector3(input_dir.x, 0, input_dir.y)).normalized()
-
 	if is_on_floor():
 		if jump_buffer_timer > 0.0:
 			velocity.y = JUMP_VELOCITY
 			jump_buffer_timer = 0.0
 
+		apply_ground_friction(delta, direction != Vector3.ZERO)
+
 		if direction != Vector3.ZERO:
-			accelerate_horizontal(direction, ground_acceleration, max_speed, delta)
-		else:
-			apply_ground_friction(delta)
+			accelerate_horizontal(direction, ground_acceleration, ground_speed, delta)
 	else:
 		if direction != Vector3.ZERO:
 			accelerate_horizontal(direction, air_acceleration, air_max_speed, delta)
@@ -586,7 +625,7 @@ func _physics_process(delta: float) -> void:
 		)
 
 		velocity.x = flat_velocity.x
-		velocity.z = flat_velocity.z 
+		velocity.z = flat_velocity.z
 
 	clamp_horizontal_speed(max_speed)
 
