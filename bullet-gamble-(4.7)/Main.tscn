@@ -1,0 +1,185 @@
+[gd_scene format=3 uid="uid://byi2yhiblasw7"]
+
+[ext_resource type="Script" uid="uid://n1gd1a5s1yeu" path="res://player.gd" id="1_glv2v"]
+[ext_resource type="Texture2D" uid="uid://ck3rx7pmyli2f" path="res://Asssets/Tracer2.png" id="2_r0du0"]
+[ext_resource type="Texture2D" uid="uid://30pvh1ro15eo" path="res://Asssets/Revo.png" id="2_uu6xs"]
+[ext_resource type="Texture2D" uid="uid://dwd8wtu1s7rjk" path="res://Asssets/Muzzle flash.png" id="3_cm0pq"]
+[ext_resource type="Texture2D" uid="uid://b5it805pufsv7" path="res://Asssets/Bulle.png" id="4_lgr22"]
+[ext_resource type="Texture2D" uid="uid://c6mfd880rl7li" path="res://Asssets/Bullet Cartridge.png" id="5_trn2v"]
+[ext_resource type="Texture2D" uid="uid://drl66eds66uv2" path="res://Asssets/Exploas.png" id="6_c6i3y"]
+[ext_resource type="Texture2D" uid="uid://dci277318vave" path="res://Asssets/ammo box slot.png" id="7_03owx"]
+[ext_resource type="Texture2D" uid="uid://tlmgwldohpyy" path="res://Electric bullet.png" id="7_c2ibq"]
+[ext_resource type="Script" uid="uid://b4hphxp6uad8i" path="res://slime.gd" id="8_03owx"]
+[ext_resource type="Texture2D" uid="uid://blks7bmrpwxfo" path="res://Asssets/Bulletcursed.png" id="8_j4qnp"]
+[ext_resource type="Texture2D" uid="uid://hdb8g8x065w1" path="res://Asssets/slime.png" id="8_trn2v"]
+[ext_resource type="Texture2D" uid="uid://b2c7oiv7pyxsl" path="res://Asssets/Rubber bullet.png" id="9_fpfj3"]
+[ext_resource type="PackedScene" uid="uid://tj3gs6lmw1co" path="res://map.tscn" id="14_c2ibq"]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_glv2v"]
+sky_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
+ground_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
+
+[sub_resource type="Sky" id="Sky_uu6xs"]
+sky_material = SubResource("ProceduralSkyMaterial_glv2v")
+
+[sub_resource type="Environment" id="Environment_r0du0"]
+background_mode = 2
+sky = SubResource("Sky_uu6xs")
+
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_i34iy"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_i34iy"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_03owx"]
+atlas = ExtResource("8_trn2v")
+region = Rect2(0, 32, 64, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_wkp8b"]
+atlas = ExtResource("8_trn2v")
+region = Rect2(64, 32, 64, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_20pc6"]
+atlas = ExtResource("8_trn2v")
+region = Rect2(128, 32, 64, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_5vvyt"]
+atlas = ExtResource("8_trn2v")
+region = Rect2(192, 32, 64, 32)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_lfkbx"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_03owx")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_wkp8b")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_20pc6")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_5vvyt")
+}],
+"loop": 1,
+"name": &"default",
+"speed": 5.0
+}]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_77to7"]
+size = Vector3(2.32753, 1.1983643, 0.85546875)
+
+[node name="Node3D" type="Node3D" unique_id=461760935]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4714781, 0)
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1419159990]
+environment = SubResource("Environment_r0du0")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=1661630055]
+transform = Transform3D(-0.8660254, -0.43301278, 0.25, 0, 0.49999997, 0.86602545, -0.50000006, 0.75, -0.43301266, 0, 0, 0)
+shadow_enabled = true
+
+[node name="CSGBox3D" type="CSGBox3D" parent="." unique_id=912575228]
+transform = Transform3D(11.74, 0, 0, 0, 11.74, 0, 0, 0, 11.74, 0.01815319, -0.7552991, -1.1817541)
+use_collision = true
+size = Vector3(27.122879, 0.072021484, 2.5604782)
+
+[node name="Player" type="CharacterBody3D" parent="." unique_id=186692893 groups=["player"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 165.72818, 357.65515)
+script = ExtResource("1_glv2v")
+bullet_texture = ExtResource("2_r0du0")
+laser_width = 0.5
+laser_time = 0.095
+flash_texture = ExtResource("3_cm0pq")
+flash_time = 0.1
+recoil_tilt = 0.395
+bullet = ExtResource("4_lgr22")
+bullet_empty = ExtResource("5_trn2v")
+bullet_explosive = ExtResource("6_c6i3y")
+bullet_shock = ExtResource("7_c2ibq")
+bullet_cursed = ExtResource("8_j4qnp")
+bullet_ricochet = ExtResource("9_fpfj3")
+stamina_regen = 0.5
+wall_run_speed = 30.0
+wall_run_max_time = 10.0
+wall_jump_force = 20.0
+metadata/_edit_group_ = true
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Player" unique_id=1964474374]
+mesh = SubResource("CapsuleMesh_i34iy")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Player" unique_id=1868494325]
+shape = SubResource("CapsuleShape3D_i34iy")
+
+[node name="neck" type="Node3D" parent="Player" unique_id=1506066270]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.7119911)
+
+[node name="Eyes" type="Camera3D" parent="Player/neck" unique_id=677602523]
+
+[node name="Gun" type="Sprite3D" parent="Player/neck" unique_id=2054824516]
+transform = Transform3D(0.22154848, 0, 0.9751495, 0, 1, 0, -0.9751495, 0, 0.22154848, 0.745, -0.221, -0.685)
+texture_filter = 0
+texture = ExtResource("2_uu6xs")
+
+[node name="Muzzle" type="Marker3D" parent="Player/neck/Gun" unique_id=1492741599]
+transform = Transform3D(0.9999999, 0, 0, 0, 1, 0, 0, 0, 0.9999999, 0.2921555, 0, -0.0010055304)
+
+[node name="SpinPoint" type="Marker3D" parent="Player/neck/Gun" unique_id=1565268807]
+transform = Transform3D(0.9999997, 0, 4.4703484e-08, 0, 1, 0, -4.4703484e-08, 0, 0.9999997, -0.10211325, -0.093785405, -0.018189639)
+
+[node name="RayCast3D" type="RayCast3D" parent="Player/neck" unique_id=395672903]
+transform = Transform3D(1, 0, 0, 0, -0.005128309, -0.9999868, 0, 0.9999868, -0.005128309, 0.79256517, -0.22265041, -0.96757233)
+target_position = Vector3(0, -3.82, 0)
+
+[node name="CanvasLayer" type="CanvasLayer" parent="Player" unique_id=1251867903]
+
+[node name="AmmoBox" type="TextureRect" parent="Player/CanvasLayer" unique_id=1496435613]
+texture_filter = 1
+custom_minimum_size = Vector2(240, 72)
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -120.0
+offset_top = -72.0
+offset_right = 120.0
+grow_horizontal = 2
+grow_vertical = 0
+texture = ExtResource("7_03owx")
+expand_mode = 1
+
+[node name="Bullets" type="HBoxContainer" parent="Player/CanvasLayer/AmmoBox" unique_id=551288939]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 6
+alignment = 1
+
+[node name="CSGBox3D2" type="CSGBox3D" parent="." unique_id=1354837228]
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, -20.5, 26.5, 12.000001)
+use_collision = true
+size = Vector3(86, 1, 54)
+
+[node name="CSGBox3D3" type="CSGBox3D" parent="." unique_id=1119357982]
+transform = Transform3D(1.0000001, 0, 0, 0, 1.0000001, 0, 0, 0, 1, -37.937775, 10.770512, -11.5)
+use_collision = true
+size = Vector3(70, 38, 4)
+
+[node name="slime" type="CharacterBody3D" parent="." unique_id=158652812]
+script = ExtResource("8_03owx")
+
+[node name="AnimatedSprite3D" type="AnimatedSprite3D" parent="slime" unique_id=1979409197]
+transform = Transform3D(4.7054005, 0, 0, 0, 4.7054005, 0, 0, 0, 4.7054005, 2.925983, 0.67656076, 0)
+texture_filter = 0
+sprite_frames = SubResource("SpriteFrames_lfkbx")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="slime" unique_id=1100285269]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.8259354, 0.3580122, 0.022462845)
+shape = SubResource("BoxShape3D_77to7")
+
+[node name="Node3D" parent="." unique_id=1473877519 instance=ExtResource("14_c2ibq")]
+transform = Transform3D(0.75, 0, 0, 0, 0.75, 0, 0, 0, 0.75, -150, 99.52852, 48)
