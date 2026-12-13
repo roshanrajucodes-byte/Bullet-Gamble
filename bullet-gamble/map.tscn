@@ -131,7 +131,7 @@ use_collision = true
 size = Vector3(7.2505493, 42.573906, 102.628296)
 
 [node name="CSGBox3D9" type="CSGBox3D" parent="." unique_id=1208379426]
-transform = Transform3D(0.8093735, 0, -0.5872939, 0, 1, 0, 0.5872939, 0, 0.8093735, 334.97516, 44.537468, 302.35443)
+transform = Transform3D(0.8093735, 0, -0.5872939, 0, 1, 0, 0.5872939, 0, 0.8093735, 334.97516, 36.537468, 302.35443)
 material_override = SubResource("StandardMaterial3D_71pa8")
 use_collision = true
 size = Vector3(7.2505493, 42.573906, 102.628296)
@@ -169,24 +169,29 @@ size = Vector3(118.278275, 71.71362, 16.447205)
 [node name="CSGBox3D18" type="CSGBox3D" parent="." unique_id=1963194258]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 165.1361, 17.471817, 261.5657)
 material_override = SubResource("StandardMaterial3D_a6rn7")
+use_collision = true
 size = Vector3(160.80734, 36.881195, 56.35144)
 
 [node name="CSGBox3D21" type="CSGBox3D" parent="." unique_id=2135611920]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 167.2885, 17.919312, 231.6502)
+use_collision = true
 size = Vector3(165.56125, 36.881195, 5.4599)
 material = SubResource("StandardMaterial3D_05x41")
 
 [node name="CSGBox3D22" type="CSGBox3D" parent="." unique_id=602202277]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 135.61073, 17.342075, 292.2192)
+use_collision = true
 size = Vector3(105.27341, 36.881195, 5.4599)
 material = SubResource("StandardMaterial3D_05x41")
 
 [node name="CSGBox3D23" type="CSGBox3D" parent="." unique_id=2054659722]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 83.76361, 16.861143, 262.00153)
+use_collision = true
 size = Vector3(66.14227, 38.561466, 5.4599)
 material = SubResource("StandardMaterial3D_05x41")
 
 [node name="CSGBox3D24" type="CSGBox3D" parent="." unique_id=206871187]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 248.30627, 16.697374, 258.76727)
+use_collision = true
 size = Vector3(59.76501, 39.195793, 6.8805504)
 material = SubResource("StandardMaterial3D_05x41")

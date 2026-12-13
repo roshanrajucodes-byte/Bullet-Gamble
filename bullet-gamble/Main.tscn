@@ -100,9 +100,18 @@ bullet_shock = ExtResource("7_c2ibq")
 bullet_cursed = ExtResource("8_j4qnp")
 bullet_ricochet = ExtResource("9_fpfj3")
 stamina_regen = 0.5
+ground_speed = 20.0
+air_acceleration = 20.0
+air_max_speed = 60.0
 wall_run_speed = 30.0
-wall_run_max_time = 10.0
-wall_jump_force = 20.0
+wall_acceleration = 30.4
+wall_run_gravity = 1.5
+wall_run_max_time = 15.0
+wall_jump_force = 30.0
+wall_jump_up = 16.0
+gravity_multiplier = 2.0
+fall_gravity_multiplier = 3.0
+max_fall_speed = 90.0
 metadata/_edit_group_ = true
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="Player" unique_id=1964474374]

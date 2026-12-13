@@ -1,7 +1,7 @@
 extends CharacterBody3D
 
-const SPEED = 9.0
-const JUMP_VELOCITY = 8.0
+const SPEED = 50.0
+const JUMP_VELOCITY = 20.0
 const MOUSE_SENS = 0.01
 
 @onready var neck: Node3D = $neck
@@ -95,6 +95,10 @@ const MOUSE_SENS = 0.01
 @export var wall_tilt_speed := 8.0
 
 @export var jump_buffer_time := 0.15
+
+@export var gravity_multiplier := 2.5
+@export var fall_gravity_multiplier := 3.5
+@export var max_fall_speed := 65.0
 
 var recoil := 0.0
 var spin_angle := 0.0
@@ -789,7 +793,8 @@ func _physics_process(delta: float) -> void:
 			return
 
 	if not is_on_floor():
-		velocity += get_gravity() * delta
+		velocity.y -= 9.8 * 2.5 * delta
+		velocity.y = maxf(velocity.y, -65.0)
 
 	if is_on_floor():
 		if jump_buffer_timer > 0.0:
